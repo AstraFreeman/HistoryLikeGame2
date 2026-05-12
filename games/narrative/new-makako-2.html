@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Навчальний арканоїд</title>
+    <link rel="stylesheet" href="../../shared/css/reset.css">
+    <link rel="stylesheet" href="../../shared/css/theme.css">
+    <link rel="stylesheet" href="../../shared/css/animations.css">
+    <style>
+        /* General Page Styles */
+        body {
+            margin: 0;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: linear-gradient(135deg, #0a0a1f 0%, #1a0a2e 50%, #0a0a1f 100%);
+            font-family: 'Arial', sans-serif;
+            color: #ffffff;
+            min-height: 100vh;
+        }
+
+        /* Main Game Container */
+        .game-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            max-width: 1400px;
+            gap: 20px;
+        }
+
+        .game-content {
+            display: flex;
+            flex-direction: row;
+            gap: 20px;
+            
+            width: 100%;
+            align-items: flex-start;
+        }
+
+        .game-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* Canvas - Game Area */
+        canvas {
+            border: 3px solid #00ffff;
+            background: linear-gradient(180deg, #1a1a2e 0%, #16213e 100%);
+            box-shadow: 
+                0 0 20px rgba(0, 255, 255, 0.5),
+                0 0 40px rgba(0, 255, 255, 0.3),
+                inset 0 0 60px rgba(0, 255, 255, 0.1);
+            border-radius: 10px;
+            max-width: 100%;
+            height: auto;
+        }
+
+        /* Controls - Buttons */
+        .controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        button {
+            padding: 12px 24px;
+            font-size: var(--text-lg);
+            background: linear-gradient(135deg, #00d4ff 0%, #0095dd 100%);
+            color: white;
+            border: 2px solid #00ffff;
+            cursor: pointer;
+            border-radius: 8px;
+            font-weight: bold;
+            transition: all 0.3s;
+            box-shadow: 
+                0 0 10px rgba(0, 255, 255, 0.5),
+                0 0 20px rgba(0, 212, 255, 0.3);
+            text-shadow: 0 0 5px rgba(0, 255, 255, 0.8);
+        }
+
+        button:hover {
+            background: linear-gradient(135deg, #00ffff 0%, #00d4ff 100%);
+            transform: scale(1.05);
+            box-shadow: 
+                0 0 20px rgba(0, 255, 255, 0.8),
+                0 0 40px rgba(0, 212, 255, 0.5);
+        }
+
+        /* Sidebar for desktop */
+        .sidebar {
+            display: none;
+            flex-direction: column;
+            gap: 20px;
+            width: 15%;
+            min-width: 200px;
+        }
+
+        /* Info Container */
+        .info-container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            width: 100%;
+        }
+
+        /* Info Blocks */
+        .info {
+            padding: 15px;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #00ffff;
+            font-size: var(--text-lg);
+            border: 2px solid #00ffff;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 
+                0 0 15px rgba(0, 255, 255, 0.4),
+                inset 0 0 20px rgba(0, 255, 255, 0.1);
+            text-shadow: 0 0 5px rgba(0, 255, 255, 0.5);
+        }
+
+        /* image */
+        .question-image {
+            margin-top: 15px;
+            max-width: 100%;
+            border-radius: 8px;
+            display: none;
+            transition: transform 0.3s;
+            border: 3px solid #ff00ff;
+            box-shadow: 
+                0 0 20px rgba(255, 0, 255, 0.5),
+                0 0 40px rgba(255, 0, 255, 0.3);
+        }
+
+        .win-image {
+            margin-top: 15px;
+            max-width: 90%;
+            border-radius: 8px;
+            display: none;
+            transition: transform 0.3s;
+            border: 4px solid #ffd700;
+            box-shadow: 
+                0 0 30px rgba(255, 215, 0, 0.6),
+                0 0 60px rgba(255, 215, 0, 0.4);
+        }
+
+        .win-image:hover {
+            transform: scale(1.1);
+        }
+
+        /* Desktop Layout (комп'ютери) */
+        @media (min-width: 1024px) {
+            .game-content {
+                flex-direction: row;
+            }
+
+            .sidebar {
+                display: flex;
+            }
+
+            .info-container {
+                width: 100%;
+            }
+
+            canvas {
+                width: 800px;
+                height: 600px;
+            }
+        }
+
+        /* Mobile Layout (мобільні пристрої) */
+        @media (max-width: 1023px) {
+            .game-content {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                display: none;
+            }
+
+            .info-container {
+                width: 100%;
+                margin-top: 20px;
+            }
+
+            canvas {
+                width: 100%;
+                max-width: 600px;
+                height: auto;
+            }
+
+            button {
+                padding: 10px 20px;
+                font-size: var(--text-base);
+            }
+
+            .info {
+                font-size: var(--text-base);
+            }
+        }
+
+        .game-over-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.85);
+            backdrop-filter: blur(8px);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .game-over-overlay h2 {
+            color: #00ffff;
+            font-size: var(--text-3xl);
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px rgba(0,255,255,0.5);
+        }
+
+        .game-over-overlay button {
+            padding: 14px 36px;
+            font-size: var(--text-lg);
+            font-weight: bold;
+            background: linear-gradient(135deg, #00d4ff 0%, #0095dd 100%);
+            color: white;
+            border: 2px solid #00ffff;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        @media (max-width: 600px) {
+            canvas {
+                max-width: 100%;
+            }
+
+            button {
+                padding: 8px 16px;
+                font-size: var(--text-sm);
+            }
+
+            .info {
+                font-size: var(--text-sm);
+                padding: 10px;
+            }
+        }
+        .rose-btn {
+            position: absolute;
+            cursor: pointer;
+            z-index: 50;
+            border: none;
+            background: none;
+            padding: 0;
+            transition: transform 0.3s, opacity 0.3s;
+            display: none;
+        }
+        .rose-btn img { width: 100%; height: auto; }
+        .rose-btn:hover { transform: scale(1.1); }
+        .rose-btn.visible { display: block; }
+
+        /* ── Accessibility: light theme ── */
+        body.theme-light {
+            background: linear-gradient(135deg, #e8e8e3 0%, #f0f0eb 100%);
+            color: #1a1a2e;
+        }
+        body.theme-light canvas {
+            border-color: #0088aa;
+            background: linear-gradient(180deg, #dde8f0 0%, #c8d8e8 100%);
+            box-shadow: 0 0 15px rgba(0, 136, 170, 0.3), inset 0 0 30px rgba(0, 136, 170, 0.05);
+        }
+        body.theme-light button {
+            background: linear-gradient(135deg, #00b4d8 0%, #0095bb 100%);
+            border-color: #0088aa;
+            box-shadow: 0 0 8px rgba(0, 136, 170, 0.3);
+            text-shadow: none;
+        }
+        body.theme-light .info {
+            background: rgba(255, 255, 255, 0.92);
+            color: #0077aa;
+            border-color: #0088aa;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            text-shadow: none;
+        }
+        body.theme-light .game-over-overlay {
+            background: rgba(255, 255, 255, 0.92);
+        }
+        body.theme-light .game-over-overlay h2 {
+            color: #0077aa;
+            text-shadow: none;
+        }
+
+        /* ── Accessibility: high contrast ── */
+        .high-contrast canvas {
+            border-width: 4px;
+        }
+        .high-contrast .info {
+            border-width: 3px;
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+        }
+        .high-contrast button {
+            border-width: 3px;
+        }
+    </style>
+</head>
+<body data-section="Вступ" data-game-title="Block buster" data-home-url="../../index.html">
+    <div class="game-wrapper">
+        <div class="game-content">
+            <div class="game-area">
+                <canvas id="gameCanvas"></canvas>
+                <div class="controls">
+                    <button id="startButton">Почати</button>
+                    <button id="stopButton">Стоп</button>
+                </div>
+                <img id="winImage" class="win-image" src="../../assets/images/cngrt.png" alt="Зображення перемоги">
+                <a id="homeBtn" href="../../index.html" style="display:none;margin-top:15px;padding:12px 30px;font-size:var(--text-lg);background:linear-gradient(135deg,#00d4ff,#0095dd);color:white;border:2px solid #00ffff;border-radius:8px;text-decoration:none;font-weight:bold;box-shadow:0 0 10px rgba(0,255,255,0.5);transition:all 0.3s;">На головну</a>
+            </div>
+            <button class="rose-btn" id="roseBtn" style="position:fixed;left:10px;top:50%;transform:translateY(-50%);width:60px;z-index:50;"><img src="../../assets/images/rose.png" alt="Троянда"></button>
+            
+            <!-- Sidebar for desktop -->
+            <div class="sidebar">
+                <div class="info-container">
+                    <div class="info" id="questionField">Питання з'являться тут...</div>
+                    <img id="questionImage" class="question-image" style="display: none;" alt="Зображення питання">
+                    <div class="info" id="infoField">Гра готова до запуску</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Mobile info (показується тільки на мобільних) -->
+        <div class="info-container" style="display: none;" id="mobileInfo">
+            <div class="info" id="questionFieldMobile">Питання з'являться тут...</div>
+            <img id="questionImageMobile" class="question-image" style="display: none;" alt="Зображення питання">
+            <div class="info" id="infoFieldMobile">Гра готова до запуску</div>
+        </div>
+    </div>
+
+    <script>
+        // questions.js
+        const questions = [
+            { text: "Церква в Суботові", answer: "Богдан Хмельницький", image: "../../assets/images/new_mak_1.jpg" },
+            { text: "Собор в нововізантійському стилі", answer: "Володимирський собор", image: "../../assets/images/new_mak_2.jpg" },
+            { text: "Собор Святого Юра", answer: "Львів", image: "../../assets/images/new_mak_3.jpg" },
+            { text: "Харків", answer: "Покровський собор", image: "../../assets/images/new_mak_4.jpg" },
+            { text: "Київ", answer: "Андріївська церква", image: "../../assets/images/new_mak_5.jpg" },
+            { text: "Троїцька соборна церква", answer: "Самар", image: "../../assets/images/new_mak_6.jpg" }
+        ];
+
+        let currentQuestionIndex = 0;
+
+        // Визначаємо, чи це мобільний пристрій
+        function isMobile() {
+            return window.innerWidth < 1024;
+        }
+
+        // Отримуємо правильні елементи залежно від розміру екрану
+        function getElements() {
+            if (isMobile()) {
+                document.getElementById('mobileInfo').style.display = 'flex';
+                return {
+                    questionField: document.getElementById('questionFieldMobile'),
+                    questionImage: document.getElementById('questionImageMobile'),
+                    infoField: document.getElementById('infoFieldMobile')
+                };
+            } else {
+                document.getElementById('mobileInfo').style.display = 'none';
+                return {
+                    questionField: document.getElementById('questionField'),
+                    questionImage: document.getElementById('questionImage'),
+                    infoField: document.getElementById('infoField')
+                };
+            }
+        }
+
+        function getNextQuestion() {
+            const question = questions[currentQuestionIndex];
+            const elements = getElements();
+            elements.questionField.textContent = question.text;
+            elements.questionImage.src = question.image;
+            elements.questionImage.style.display = "block";
+        }
+
+        // Оновлюємо елементи при зміні розміру вікна
+        window.addEventListener('resize', () => {
+            if (currentQuestionIndex > 0 || ball.isMoving) {
+                getNextQuestion();
+            }
+        });
+
+        // physics.js
+        function reflectBall(ball, paddle) {
+            // Визначаємо відносну позицію зіткнення (-1 до 1)
+            let relativeIntersect = (ball.x - (paddle.x + paddle.width / 2)) / (paddle.width / 2);
+            
+            // Обмежуємо значення для запобігання надто екстремальних кутів
+            relativeIntersect = Math.max(-0.9, Math.min(0.9, relativeIntersect));
+            
+            // Максимальний кут відбиття: 60 градусів
+            let bounceAngle = relativeIntersect * (Math.PI / 3);
+            
+            // Встановлюємо постійну швидкість м'яча (5 пікселів за кадр)
+            let speed = 5;
+            ball.dx = speed * Math.sin(bounceAngle);
+            ball.dy = -speed * Math.cos(bounceAngle);
+            
+            // Гарантуємо мінімальну вертикальну швидкість
+            if (Math.abs(ball.dy) < 2) {
+                ball.dy = ball.dy < 0 ? -2 : 2;
+            }
+        }
+
+        // game.js
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const winImage = document.getElementById('winImage');
+
+        canvas.width = 800;
+        canvas.height = 600;
+
+        const paddle = { x: canvas.width / 2 - 75, y: canvas.height - 30, width: 150, height: 20, dx: 7 };
+        const ball = { x: canvas.width / 2, y: paddle.y - 10, radius: 10, dx: 4, dy: -4, isMoving: false };
+
+        let gameInterval = null;
+        let gamePaused = false;
+        let bounceCount = 0;
+        let bounceWindowStart = Date.now();
+
+        function trackBounce() {
+            bounceCount++;
+            if (Date.now() - bounceWindowStart > 2000) {
+                bounceCount = 1;
+                bounceWindowStart = Date.now();
+            }
+            if (bounceCount > 10) {
+                ball.x = canvas.width / 2;
+                ball.y = canvas.height / 2;
+                ball.dy = -4;
+                ball.dx = 4;
+                bounceCount = 0;
+            }
+        }
+
+        // Create Blocks
+        const blocks = [];
+        const rows = 3, cols = 7, blockWidth = 100, blockHeight = 40;
+        const colors = ["#FF0000", "#FFA500", "#FFFF00", "#008000", "#00FFFF", "#0000FF", "#800080"];
+
+        for (let i = 0; i < rows; i++) {
+            for (let j = 0; j < cols; j++) {
+                blocks.push({
+                    x: j * (blockWidth + 10) + 35,
+                    y: i * (blockHeight + 10) + 30,
+                    width: blockWidth,
+                    height: blockHeight,
+                    color: colors[j % colors.length],
+                    questionIndex: (j + i * cols) % questions.length,
+                    isActive: true
+                });
+            }
+        }
+
+        // 🛠 Draw Game Objects
+        function drawPaddle() {
+            ctx.fillStyle = '#0095DD';
+            ctx.fillRect(paddle.x, paddle.y, paddle.width, paddle.height);
+        }
+
+        function drawBall() {
+            ctx.beginPath();
+            ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+            ctx.fillStyle = '#f00';
+            ctx.fill();
+            ctx.closePath();
+        }
+
+        function drawBlocks() {
+            blocks.forEach(block => {
+                if (block.isActive) {
+                    ctx.fillStyle = block.color;
+                    ctx.fillRect(block.x, block.y, block.width, block.height);
+                    ctx.fillStyle = 'white';
+                    ctx.font = 'bold 13px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.shadowColor = 'rgba(0,0,0,0.7)';
+                    ctx.shadowBlur = 3;
+                    ctx.fillText(questions[block.questionIndex].answer, block.x + block.width / 2, block.y + block.height / 2 + 4);
+                    ctx.shadowColor = 'transparent';
+                    ctx.shadowBlur = 0;
+                }
+            });
+        }
+
+        // Update Ball Movement
+        function updateBall() {
+            if (!ball.isMoving) return;
+            ball.x += ball.dx;
+            ball.y += ball.dy;
+
+            if (ball.x + ball.radius > canvas.width || ball.x - ball.radius < 0) { ball.dx *= -1; trackBounce(); }
+            if (ball.y - ball.radius < 0) { ball.dy *= -1; trackBounce(); }
+            if (ball.y + ball.radius > canvas.height) restartGame();
+
+            if (ball.x > paddle.x && ball.x < paddle.x + paddle.width && ball.y + ball.radius > paddle.y) { reflectBall(ball, paddle); trackBounce(); }
+
+            blocks.forEach(block => {
+                if (block.isActive && ball.x + ball.radius > block.x && ball.x - ball.radius < block.x + block.width && ball.y - ball.radius < block.y + block.height && ball.y + ball.radius > block.y) {
+                    // Calculate overlap on each side
+                    var overlapLeft = (ball.x + ball.radius) - block.x;
+                    var overlapRight = (block.x + block.width) - (ball.x - ball.radius);
+                    var overlapTop = (ball.y + ball.radius) - block.y;
+                    var overlapBottom = (block.y + block.height) - (ball.y - ball.radius);
+                    var minOverlap = Math.min(overlapLeft, overlapRight, overlapTop, overlapBottom);
+                    if (minOverlap === overlapLeft || minOverlap === overlapRight) {
+                        ball.dx *= -1;
+                    } else {
+                        ball.dy *= -1;
+                    }
+                    const elements = getElements();
+                    if (block.questionIndex === currentQuestionIndex) {
+                        block.isActive = false;
+                        elements.infoField.textContent = `Правильно: ${questions[currentQuestionIndex].answer}`;
+                        currentQuestionIndex = (currentQuestionIndex + 1) % questions.length;
+                        getNextQuestion();
+
+                        if (blocks.every(b => !b.isActive)) {
+                            if (window.HLGAnalytics) HLGAnalytics.endSession({score: currentQuestionIndex, won: true});
+                            winImage.style.display = 'block';
+                            elements.infoField.textContent = 'Вітаємо, ви перемогли!';
+                            clearInterval(gameInterval);
+                            clearInterval(roseInterval);
+                            document.getElementById('homeBtn').style.display = 'inline-block';
+                        }
+                    } else {
+                        elements.infoField.textContent = "Це не правильна відповідь!";
+                    }
+                }
+            });
+        }
+
+        // 🔄 Restart Game
+        function restartGame() {
+            clearInterval(gameInterval);
+            clearInterval(roseInterval);
+            var overlay = document.createElement('div');
+            overlay.className = 'game-over-overlay';
+            var h2 = document.createElement('h2');
+            h2.textContent = 'Гру завершено!';
+            overlay.appendChild(h2);
+            var btn = document.createElement('button');
+            btn.textContent = 'Грати знову';
+            btn.addEventListener('click', function() { document.location.reload(); });
+            overlay.appendChild(btn);
+            document.body.appendChild(overlay);
+        }
+
+        // 🕹 Game Loop
+        function render() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawPaddle();
+            drawBall();
+            drawBlocks();
+        }
+
+        // 🎮 Start Button
+        document.getElementById('startButton').addEventListener('click', () => {
+            if (!gameInterval) {
+                if (window.HLGAnalytics) HLGAnalytics.startSession('new-makako-2');
+                ball.isMoving = true;
+                getNextQuestion();
+                const elements = getElements();
+                elements.infoField.textContent = 'Гра запущена!';
+                gameInterval = setInterval(() => { updateBall(); render(); }, 16);
+                roseInterval = setInterval(tryShowRose, 15000);
+            }
+        });
+
+        // Pause Button
+        document.getElementById('stopButton').addEventListener('click', () => {
+            const elements = getElements();
+            if (gamePaused) {
+                gameInterval = setInterval(() => { updateBall(); render(); }, 16);
+                elements.infoField.textContent = 'Гра відновлена!';
+            } else {
+                clearInterval(gameInterval);
+                elements.infoField.textContent = 'Гру зупинено.';
+            }
+            gamePaused = !gamePaused;
+            document.getElementById('stopButton').textContent = gamePaused ? 'Почати' : 'Стоп';
+        });
+
+        // Rose bonus
+        let roseInterval = null;
+        let roseVisible = false;
+
+        function tryShowRose() {
+            if (gamePaused || roseVisible) return;
+            if (Math.random() < 0.25) {
+                document.getElementById('roseBtn').classList.add('visible');
+                roseVisible = true;
+            }
+        }
+
+        document.getElementById('roseBtn').addEventListener('click', function() {
+            var activeBlocks = blocks.filter(function(b) { return b.isActive; });
+            var toRemove = activeBlocks.sort(function() { return Math.random() - 0.5; }).slice(0, 2);
+            toRemove.forEach(function(b) { b.isActive = false; });
+            document.getElementById('roseBtn').classList.remove('visible');
+            roseVisible = false;
+            if (blocks.every(function(b) { return !b.isActive; })) {
+                if (window.HLGAnalytics) HLGAnalytics.endSession({score: currentQuestionIndex, won: true});
+                winImage.style.display = 'block';
+                var elements = getElements();
+                elements.infoField.textContent = 'Вітаємо, ви перемогли!';
+                clearInterval(gameInterval);
+                clearInterval(roseInterval);
+                document.getElementById('homeBtn').style.display = 'inline-block';
+            }
+        });
+
+        // Paddle Movement
+        canvas.addEventListener('mousemove', e => {
+            const rect = canvas.getBoundingClientRect();
+            paddle.x = Math.min(Math.max(e.clientX - rect.left - paddle.width / 2, 0), canvas.width - paddle.width);
+        });
+
+        // 🚀 Start Initial Render
+        render();
+    </script>
+    <script src="../../shared/js/nav.js"></script>
+    <script src="../../shared/js/analytics.js"></script>
+    <script src="../../shared/js/accessibility.js"></script>
+</body>
+</html>

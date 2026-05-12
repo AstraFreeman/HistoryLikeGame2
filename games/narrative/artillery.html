@@ -1,0 +1,1286 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Артилерист — Морський постріл</title>
+  <link rel="stylesheet" href="../../shared/css/reset.css">
+  <link rel="stylesheet" href="../../shared/css/theme.css">
+  <link rel="stylesheet" href="../../shared/css/components.css">
+  <link rel="stylesheet" href="../../shared/css/animations.css">
+  <style>
+    body {
+      background: var(--gradient-bg);
+      color: var(--color-text-primary);
+      font-family: var(--font-body);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ── Start screen ── */
+    #screen-start {
+      position: fixed; inset: 0;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: var(--space-lg);
+      background: var(--gradient-bg);
+      z-index: var(--z-overlay);
+    }
+    #screen-start h1 {
+      font-size: var(--text-4xl);
+      background: var(--gradient-warm);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-align: center;
+    }
+    #screen-start .subtitle {
+      color: var(--color-text-secondary);
+      font-size: var(--text-lg);
+      text-align: center;
+      max-width: 520px;
+    }
+    #screen-start .rules {
+      font-size: var(--text-sm);
+      color: var(--color-text-muted);
+      max-width: 460px;
+      text-align: center;
+      line-height: 1.6;
+    }
+
+    /* ── Wave bar ── */
+    #wave-section {
+      flex-shrink: 0;
+      padding: var(--space-sm) var(--space-lg) 0;
+    }
+    #wave-bar {
+      position: relative;
+      height: 64px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+    #wave-track { position: absolute; inset: 0; }
+    .theme-chip {
+      position: absolute;
+      top: 50%;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--radius-full);
+      font-size: var(--text-sm);
+      font-weight: 600;
+      white-space: nowrap;
+      border: 2px solid transparent;
+      pointer-events: none;
+    }
+    .theme-chip[data-tid="1"] { background: rgba(59,130,246,0.2); color: #93c5fd; border-color: #3b82f6; }
+    .theme-chip[data-tid="2"] { background: rgba(34,197,94,0.2);  color: #86efac; border-color: #22c55e; }
+    .theme-chip[data-tid="3"] { background: rgba(249,115,22,0.2); color: #fdba74; border-color: #f97316; }
+    .theme-chip[data-tid="4"] { background: rgba(168,85,247,0.2); color: #d8b4fe; border-color: #a855f7; }
+    .theme-chip.in-phase { box-shadow: 0 0 18px currentColor; z-index: 2; }
+    .theme-chip.target {
+      outline: 2px dashed gold;
+      outline-offset: 3px;
+      animation: target-pulse 1s ease-in-out infinite alternate;
+      z-index: 3;
+    }
+    .theme-chip.target::after { content: ' \u2299'; font-size: 0.75em; }
+    @keyframes target-pulse {
+      from { box-shadow: 0 0 8px gold; }
+      to   { box-shadow: 0 0 22px gold, 0 0 44px rgba(255,200,0,0.35); }
+    }
+    /* Crosshair in center */
+    #wave-scope {
+      position: absolute; left: 50%; top: 0; bottom: 0;
+      width: 2px;
+      transform: translateX(-50%);
+      background: rgba(255,200,50,0.45);
+      pointer-events: none;
+      z-index: 4;
+    }
+    #wave-scope::before, #wave-scope::after {
+      content: '';
+      position: absolute; left: 50%;
+      width: 56px; height: 2px;
+      background: rgba(255,200,50,0.7);
+      transform: translateX(-50%);
+    }
+    #wave-scope::before { top: 10px; }
+    #wave-scope::after  { bottom: 10px; }
+
+    /* ── Controls row ── */
+    #controls-row {
+      display: flex; align-items: center;
+      gap: var(--space-sm);
+      padding: var(--space-sm) var(--space-lg);
+      flex-wrap: wrap;
+    }
+    #btn-lock {
+      padding: var(--space-sm) var(--space-lg);
+      font-size: var(--text-base);
+      font-weight: 700;
+      background: var(--gradient-warm);
+      color: white; border: none;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      letter-spacing: 0.05em;
+      transition: transform var(--transition-fast), opacity var(--transition-fast);
+    }
+    #btn-lock:hover:not(:disabled) { transform: scale(1.04); }
+    #btn-lock:disabled { opacity: 0.4; cursor: not-allowed; }
+    #phase-indicator { font-size: var(--text-sm); color: var(--color-text-secondary); }
+    #phase-val { font-weight: 700; color: var(--color-text-primary); }
+    #slow-badge {
+      display: none;
+      font-size: var(--text-xs); color: #93c5fd;
+      padding: 2px 8px;
+      border: 1px solid #3b82f6;
+      border-radius: var(--radius-full);
+    }
+    #round-ind { margin-left: auto; font-size: var(--text-sm); color: var(--color-text-muted); }
+    #score-disp { font-size: var(--text-sm); color: var(--color-accent-orange); font-weight: 700; }
+
+    /* ── 3-column game area ── */
+    #game-area {
+      flex: 1;
+      display: flex;
+      flex-direction: row;
+      gap: var(--space-md);
+      padding: 0 var(--space-lg) var(--space-md);
+      min-height: 0;
+      align-items: stretch;
+    }
+
+    /* ── Cannon port (left, compact) ── */
+    #cannon-port {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-md);
+      display: flex; flex-direction: column;
+      gap: var(--space-sm);
+      width: fit-content;
+      min-width: 190px;
+      max-width: 310px;
+      flex-shrink: 0;
+      transition: opacity 0.4s ease;
+    }
+    .panel-title {
+      font-size: var(--text-xs);
+      text-transform: uppercase; letter-spacing: 0.1em;
+      color: var(--color-text-muted);
+      border-bottom: 1px solid var(--glass-border);
+      padding-bottom: var(--space-xs);
+    }
+    #excerpt-text {
+      font-size: var(--text-sm);
+      line-height: 1.65;
+      color: var(--color-text-secondary);
+      font-style: italic;
+      max-width: 26ch;
+      flex: 1;
+    }
+    #excerpt-text.revealed { color: var(--color-text-primary); font-style: normal; }
+    #shot-code-row {
+      display: flex; gap: var(--space-xs);
+      align-items: center; margin-top: auto;
+      flex-wrap: wrap;
+    }
+    .code-digit {
+      width: 36px; height: 36px;
+      display: flex; align-items: center; justify-content: center;
+      border: 2px solid var(--glass-border);
+      border-radius: var(--radius-sm);
+      font-size: var(--text-lg); font-weight: 900;
+      color: var(--color-text-muted);
+      background: var(--glass-bg);
+      transition: all var(--transition-base);
+    }
+    .code-digit.set     { color: var(--color-accent-orange); border-color: var(--color-accent-orange); box-shadow: 0 0 6px rgba(249,115,22,0.4); }
+    .code-digit.correct { color: #22c55e; border-color: #22c55e; box-shadow: 0 0 6px rgba(34,197,94,0.4); }
+    .code-digit.wrong   { color: #ef4444; border-color: #ef4444; }
+    #btn-fire {
+      padding: 5px var(--space-sm);
+      background: var(--gradient-primary);
+      color: white; border: none;
+      border-radius: var(--radius-md);
+      font-weight: 700; font-size: var(--text-xs);
+      cursor: pointer;
+      transition: transform var(--transition-fast), opacity var(--transition-fast);
+    }
+    #btn-fire:disabled { opacity: 0.3; cursor: not-allowed; }
+    #btn-fire:not(:disabled):hover { transform: scale(1.06); }
+
+    /* ── Sea panel (middle) ── */
+    #sea-panel {
+      flex: 1;
+      border-radius: var(--radius-lg);
+      position: relative;
+      overflow: hidden;
+      min-width: 80px;
+      background: linear-gradient(
+        180deg,
+        #062d4a 0%,
+        #0a4f7a 25%,
+        #0d6fa8 55%,
+        #1a91cc 80%,
+        #2dabd8 100%
+      );
+    }
+    #sea-panel::before, #sea-panel::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: -50%;
+      width: 200%; height: 38%;
+      border-radius: 50% 50% 0 0;
+      background: #7ee8fa;
+    }
+    #sea-panel::before { opacity: 0.17; animation: sea-roll 4s ease-in-out infinite; }
+    #sea-panel::after  { opacity: 0.11; animation: sea-roll 6.5s ease-in-out infinite reverse; }
+    @keyframes sea-roll {
+      0%   { transform: translateX(0) scaleY(1); }
+      50%  { transform: translateX(7%) scaleY(1.14); }
+      100% { transform: translateX(0) scaleY(1); }
+    }
+    .sparkle {
+      position: absolute;
+      width: 3px; height: 3px;
+      border-radius: 50%;
+      background: rgba(180,240,255,0.75);
+      animation: sp-fade 3s ease-in-out infinite;
+    }
+    @keyframes sp-fade {
+      0%, 100% { opacity: 0; transform: scale(0.5); }
+      50%       { opacity: 1; transform: scale(1.3); }
+    }
+
+    /* ── Ship ── */
+    #ship-wrap {
+      position: absolute;
+      bottom: 34%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(68%, 200px);
+      animation: ship-bob 5s ease-in-out infinite;
+      transform-origin: center bottom;
+      z-index: 2;
+      pointer-events: none;
+    }
+    @keyframes ship-bob {
+      0%, 100% { transform: translateX(-50%) rotate(-0.6deg); }
+      50%       { transform: translateX(-50%) translateY(-5px) rotate(0.6deg); }
+    }
+    #ship-wrap.hit-hard { animation: ship-shake-hard 0.65s ease-out forwards; }
+    @keyframes ship-shake-hard {
+      0%   { transform: translateX(-50%) rotate(-0.6deg); }
+      12%  { transform: translateX(calc(-50% + 9px)) rotate(5deg); }
+      28%  { transform: translateX(calc(-50% - 9px)) rotate(-6deg); }
+      44%  { transform: translateX(calc(-50% + 6px)) rotate(3deg); }
+      60%  { transform: translateX(calc(-50% - 4px)) rotate(-2deg); }
+      80%  { transform: translateX(calc(-50% + 2px)) rotate(1deg); }
+      100% { transform: translateX(-50%) rotate(-0.6deg); }
+    }
+    #ship-wrap.hit-soft { animation: ship-shake-soft 0.45s ease-out forwards; }
+    @keyframes ship-shake-soft {
+      0%   { transform: translateX(-50%) rotate(-0.6deg); }
+      20%  { transform: translateX(calc(-50% + 4px)) rotate(2deg); }
+      50%  { transform: translateX(calc(-50% - 4px)) rotate(-2deg); }
+      80%  { transform: translateX(calc(-50% + 2px)) rotate(1deg); }
+      100% { transform: translateX(-50%) rotate(-0.6deg); }
+    }
+    #ship-wrap.hit-hard::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: rgba(255,140,0,0.45);
+      border-radius: 4px;
+      animation: flash-hull 0.3s ease-out forwards;
+      pointer-events: none;
+    }
+    @keyframes flash-hull {
+      0%   { opacity: 1; }
+      100% { opacity: 0; }
+    }
+    .ship-smoke {
+      position: absolute;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(140,140,140,0.9) 0%, rgba(80,80,80,0) 70%);
+      animation: smoke-rise 1.6s ease-out forwards;
+      pointer-events: none;
+    }
+    @keyframes smoke-rise {
+      0%   { transform: scale(0.15) translateY(0); opacity: 0.95; }
+      100% { transform: scale(2.8) translateY(-45px); opacity: 0; }
+    }
+    .ship-explosion {
+      position: absolute;
+      border-radius: 50%;
+      background: radial-gradient(circle, #fff700 0%, #ff6b00 45%, transparent 72%);
+      animation: explode-out 0.5s ease-out forwards;
+      pointer-events: none;
+    }
+    @keyframes explode-out {
+      0%   { transform: scale(0); opacity: 1; }
+      60%  { opacity: 0.8; }
+      100% { transform: scale(3.2); opacity: 0; }
+    }
+    .ship-splash {
+      position: absolute;
+      width: 14px; height: 28px;
+      background: rgba(100,210,255,0.75);
+      border-radius: 50% 50% 0 0;
+      transform-origin: bottom center;
+      animation: splash-up 0.7s ease-out forwards;
+      pointer-events: none;
+    }
+    @keyframes splash-up {
+      0%   { transform: scaleY(0); opacity: 0.9; }
+      40%  { transform: scaleY(1); opacity: 0.8; }
+      100% { transform: scaleY(0.1) translateY(-10px); opacity: 0; }
+    }
+    .ship-cannonball {
+      position: absolute;
+      width: 11px; height: 11px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #555, #111);
+      box-shadow: 0 0 6px 2px rgba(255,120,0,0.7);
+      animation: ball-fly 0.75s ease-in forwards;
+      pointer-events: none;
+    }
+    @keyframes ball-fly {
+      0%   { transform: translateX(0) translateY(0); opacity: 1; }
+      80%  { opacity: 1; }
+      100% { transform: translateX(-240px) translateY(12px); opacity: 0; }
+    }
+    .player-ball {
+      position: absolute;
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ddd, #777);
+      box-shadow: 0 0 4px rgba(255,140,0,0.7);
+      animation: p-ball-fly 0.52s ease-out forwards;
+      pointer-events: none;
+    }
+    @keyframes p-ball-fly {
+      0%   { transform: translateX(0); opacity: 1; }
+      100% { transform: translateX(300px); opacity: 0.1; }
+    }
+    .ship-splash-big {
+      position: absolute;
+      border-radius: 50% 50% 0 0;
+      background: rgba(100,210,255,0.85);
+      transform-origin: bottom center;
+      animation: splash-up 0.9s ease-out forwards;
+      pointer-events: none;
+    }
+    .ship-cannonball-approach {
+      position: absolute;
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #888, #111);
+      box-shadow: 0 0 14px 5px rgba(255,70,0,0.85);
+      animation: ball-approach 0.9s ease-in forwards;
+      pointer-events: none;
+    }
+    @keyframes ball-approach {
+      0%   { transform: translateX(0) scale(0.4); opacity: 0.6; }
+      55%  { opacity: 1; }
+      100% { transform: translateX(-300px) scale(3); opacity: 0; }
+    }
+
+    #sea-panel.firing { animation: sea-flash 0.4s ease-out forwards; }
+    @keyframes sea-flash {
+      0%   { filter: brightness(1); }
+      25%  { filter: brightness(3.5) saturate(0.1); }
+      100% { filter: brightness(1); }
+    }
+
+    /* ── Truem (right, compact) ── */
+    #truem {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-md);
+      display: flex; flex-direction: column;
+      gap: var(--space-xs);
+      overflow-y: auto;
+      width: fit-content;
+      min-width: 210px;
+      max-width: 350px;
+      flex-shrink: 0;
+      transition: opacity 0.4s ease;
+    }
+    .cat-label {
+      font-size: 0.65rem;
+      text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--color-text-muted);
+      margin-top: var(--space-xs);
+    }
+    .opt-card {
+      padding: 4px var(--space-xs);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-sm);
+      font-size: var(--text-xs);
+      cursor: pointer;
+      background: rgba(255,255,255,0.03);
+      transition: background var(--transition-fast), border-color var(--transition-fast);
+    }
+    .opt-card:hover { background: var(--color-surface-hover); border-color: rgba(255,255,255,0.25); }
+    .opt-card.selected { background: rgba(249,115,22,0.2); border-color: var(--color-accent-orange); color: #fdba74; }
+    .opt-card.locked   { pointer-events: none; }
+    #truem-hint { color: var(--color-text-muted); font-size: var(--text-xs); }
+
+    @keyframes rock {
+      0%, 100% { transform: rotate(-0.4deg) translateX(-1px); }
+      50%       { transform: rotate(0.4deg) translateX(1px); }
+    }
+    .rocking { animation: rock 3s ease-in-out infinite; }
+    .rocking:nth-child(even) { animation-delay: -1.5s; }
+
+    /* ── Feedback toast ── */
+    #feedback-toast {
+      position: fixed; top: 50%; left: 50%;
+      transform: translate(-50%, -50%) scale(0);
+      background: rgba(15,15,26,0.96);
+      border: 2px solid var(--glass-border);
+      border-radius: var(--radius-xl);
+      padding: var(--space-xl) var(--space-2xl);
+      text-align: center;
+      z-index: var(--z-modal);
+      backdrop-filter: blur(20px);
+      transition: transform 0.22s cubic-bezier(0.34,1.56,0.64,1);
+      min-width: 260px;
+    }
+    #feedback-toast.visible { transform: translate(-50%, -50%) scale(1); }
+    #fb-title  { font-size: var(--text-2xl); font-weight: 900; margin-bottom: var(--space-sm); }
+    #fb-detail { color: var(--color-text-secondary); font-size: var(--text-sm); }
+
+    /* ── Slow-mode banner ── */
+    #slow-banner {
+      position: fixed; top: var(--space-lg); left: 50%;
+      transform: translateX(-50%) translateY(-120px);
+      background: rgba(59,130,246,0.25);
+      border: 1px solid #3b82f6;
+      border-radius: var(--radius-full);
+      padding: var(--space-xs) var(--space-lg);
+      font-size: var(--text-sm); font-weight: 700; color: #93c5fd;
+      transition: transform 0.4s ease;
+      z-index: var(--z-toast);
+    }
+    #slow-banner.visible { transform: translateX(-50%) translateY(0); }
+
+    /* ── Game over ── */
+    #screen-gameover {
+      position: fixed; inset: 0;
+      display: none; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: var(--space-lg);
+      background: rgba(15,15,26,0.92);
+      z-index: var(--z-overlay);
+      backdrop-filter: blur(8px);
+    }
+    #screen-gameover.visible { display: flex; }
+    #gameover-card {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-xl);
+      padding: var(--space-2xl);
+      max-width: 400px; width: 90%;
+      text-align: center;
+    }
+    #gameover-card h2 { font-size: var(--text-3xl); margin-bottom: var(--space-md); }
+    #final-stats { color: var(--color-text-secondary); margin-bottom: var(--space-lg); line-height: 2; }
+    #final-stats strong { color: var(--color-text-primary); }
+    #btn-restart {
+      width: 100%;
+      padding: var(--space-sm) var(--space-lg);
+      background: var(--gradient-primary);
+      color: white; border: none;
+      border-radius: var(--radius-md);
+      font-weight: 700; font-size: var(--text-base);
+      cursor: pointer;
+      transition: transform var(--transition-fast);
+    }
+    #btn-restart:hover { transform: scale(1.03); }
+
+    /* ── Small screen: sea is body background ── */
+    @media (max-width: 899px) {
+      body {
+        background: linear-gradient(180deg, #062d4a 0%, #0d6fa8 55%, #2dabd8 100%) !important;
+      }
+      #sea-panel { display: none; }
+      #game-area { flex-direction: column; gap: var(--space-sm); }
+      #cannon-port, #truem {
+        max-width: 100%; width: 100%;
+        background: rgba(6,20,35,0.82);
+        backdrop-filter: blur(12px);
+      }
+      #cannon-port.shot-hide,
+      #truem.shot-hide { opacity: 0; pointer-events: none; }
+      #excerpt-text { max-width: none; }
+    }
+
+    /* ── Light theme ── */
+    body.theme-light {
+      background: linear-gradient(135deg, #c8e8f5 0%, #aad5ee 50%, #90c4e5 100%) !important;
+      --color-text-primary: #061828;
+      --color-text-secondary: #143350;
+      --color-text-muted: #305070;
+      --glass-bg: rgba(255,255,255,0.42);
+      --glass-border: rgba(0,80,140,0.18);
+    }
+    body.theme-light #sea-panel {
+      background: linear-gradient(180deg, #4aa8d0 0%, #6cc0e5 55%, #a8dff5 100%);
+      filter: brightness(1.12);
+    }
+    body.theme-light .opt-card { background: rgba(255,255,255,0.5); }
+    body.theme-light .code-digit { background: rgba(255,255,255,0.55); }
+    body.theme-light #feedback-toast { background: rgba(220,240,255,0.97); }
+
+    /* ── High contrast ── */
+    .high-contrast .opt-card,
+    .high-contrast .code-digit { border-width: 2px; }
+    .high-contrast #wave-bar,
+    .high-contrast .theme-chip { border-width: 2px; }
+
+    /* ── Reduce motion ── */
+    .reduce-motion .rocking,
+    .reduce-motion #sea-panel::before,
+    .reduce-motion #sea-panel::after,
+    .reduce-motion .sparkle,
+    .reduce-motion .theme-chip,
+    .reduce-motion #ship-wrap { animation: none !important; }
+    .reduce-motion .ship-smoke,
+    .reduce-motion .ship-explosion,
+    .reduce-motion .ship-splash,
+    .reduce-motion .ship-splash-big,
+    .reduce-motion .ship-cannonball,
+    .reduce-motion .ship-cannonball-approach,
+    .reduce-motion .player-ball { animation-duration: 0.01s !important; }
+  </style>
+</head>
+<body
+  data-section="Початок ХІХ ст."
+  data-game-title="Артилерист"
+  data-home-url="../../index.html"
+  data-nav="overlay"
+>
+
+  <!-- START SCREEN -->
+  <div id="screen-start">
+    <h1>⚓ Артилерист</h1>
+    <p class="subtitle">Початок ХІХ ст. Українські землі в складі двох імперій.<br>Зафіксуй фазу — влучи в правильний момент залпом!</p>
+    <button id="btn-start" style="padding:var(--space-md) var(--space-2xl);font-size:var(--text-lg);font-weight:700;background:var(--gradient-warm);color:#fff;border:none;border-radius:var(--radius-md);cursor:pointer;">
+      Зарядити гармату
+    </button>
+    <p class="rules">Натисни «ФІКСУВАТИ ФАЗУ» — з'явиться уривок і хвиля позначить ціль золотом ⊙. Вибери організацію, дату й учасників у трюмі. Тоді дочекайся, поки ціль опиниться в прицілі, — і дай залп!</p>
+  </div>
+
+  <!-- WAVE BAR -->
+  <div id="wave-section">
+    <div id="wave-bar">
+      <div id="wave-track"></div>
+      <div id="wave-scope"></div>
+    </div>
+  </div>
+
+  <!-- CONTROLS -->
+  <div id="controls-row">
+    <button id="btn-lock" disabled>🎯 ФІКСУВАТИ ФАЗУ</button>
+    <span id="phase-indicator">Ціль: <span id="phase-val">—</span></span>
+    <span id="slow-badge">⏱ Уповільнення</span>
+    <span id="round-ind">Раунд 0 / 8</span>
+    <span id="score-disp">Очки: 0</span>
+  </div>
+
+  <!-- GAME AREA -->
+  <div id="game-area">
+
+    <!-- Left: Cannon Port -->
+    <div id="cannon-port">
+      <div class="panel-title">⚓ Гарматний порт — Джерело</div>
+      <div id="excerpt-text">Зафіксуй фазу, щоб отримати уривок джерела...</div>
+      <div id="shot-code-row">
+        <div class="code-digit" id="d0">?</div>
+        <span style="color:var(--color-text-muted);font-size:var(--text-base)">–</span>
+        <div class="code-digit" id="d1">?</div>
+        <div class="code-digit" id="d2">?</div>
+        <div class="code-digit" id="d3">?</div>
+        <button id="btn-fire" disabled>ВОГОНЬ! 💥</button>
+      </div>
+    </div>
+
+    <!-- Middle: Sea -->
+    <div id="sea-panel" aria-hidden="true">
+      <div id="ship-wrap">
+        <svg id="ship-svg" viewBox="0 0 240 95" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+          <!-- Bowsprit + sail -->
+          <line x1="42" y1="46" x2="4" y2="24" stroke="#6b3f18" stroke-width="2.5" stroke-linecap="round"/>
+          <polygon points="42,46 8,27 13,36 28,44" fill="rgba(240,220,165,0.68)" stroke="rgba(180,150,80,0.4)" stroke-width="0.5"/>
+          <!-- FORE MAST (x=72) -->
+          <line x1="72" y1="5" x2="72" y2="62" stroke="#6b3f18" stroke-width="3" stroke-linecap="round"/>
+          <line x1="56" y1="12" x2="88" y2="12" stroke="#6b3f18" stroke-width="1.5"/>
+          <line x1="50" y1="26" x2="94" y2="26" stroke="#6b3f18" stroke-width="2"/>
+          <line x1="44" y1="42" x2="100" y2="42" stroke="#6b3f18" stroke-width="2"/>
+          <polygon points="56,12 88,12 84,26 60,26" fill="rgba(240,220,165,0.78)" stroke="rgba(180,150,80,0.4)" stroke-width="0.5"/>
+          <polygon points="50,26 94,26 90,42 54,42" fill="rgba(240,220,165,0.83)" stroke="rgba(180,150,80,0.4)" stroke-width="0.5"/>
+          <polygon points="44,42 100,42 96,58 48,58" fill="rgba(240,220,165,0.87)" stroke="rgba(180,150,80,0.4)" stroke-width="0.5"/>
+          <!-- MAIN MAST (x=122) -->
+          <line x1="122" y1="2" x2="122" y2="62" stroke="#6b3f18" stroke-width="4" stroke-linecap="round"/>
+          <line x1="100" y1="9"  x2="144" y2="9"  stroke="#6b3f18" stroke-width="1.8"/>
+          <line x1="92"  y1="24" x2="152" y2="24" stroke="#6b3f18" stroke-width="2.2"/>
+          <line x1="82"  y1="40" x2="162" y2="40" stroke="#6b3f18" stroke-width="2.5"/>
+          <polygon points="100,9 144,9 140,24 104,24"  fill="rgba(240,220,165,0.78)" stroke="rgba(180,150,80,0.4)" stroke-width="0.5"/>
+          <polygon points="92,24 152,24 148,40 96,40"  fill="rgba(240,220,165,0.83)" stroke="rgba(180,150,80,0.4)" stroke-width="0.5"/>
+          <polygon points="82,40 162,40 158,58 86,58"  fill="rgba(240,220,165,0.87)" stroke="rgba(180,150,80,0.4)" stroke-width="0.5"/>
+          <polygon points="122,2 144,5 122,9" fill="#c0392b"/>
+          <!-- MIZZEN MAST (x=175) -->
+          <line x1="175" y1="16" x2="175" y2="62" stroke="#6b3f18" stroke-width="3" stroke-linecap="round"/>
+          <line x1="162" y1="22" x2="188" y2="22" stroke="#6b3f18" stroke-width="1.5"/>
+          <line x1="158" y1="34" x2="192" y2="34" stroke="#6b3f18" stroke-width="2"/>
+          <line x1="155" y1="47" x2="196" y2="47" stroke="#6b3f18" stroke-width="2"/>
+          <polygon points="162,22 188,22 184,34 166,34" fill="rgba(240,220,165,0.76)" stroke="rgba(180,150,80,0.4)" stroke-width="0.5"/>
+          <polygon points="158,34 192,34 188,47 162,47" fill="rgba(240,220,165,0.81)" stroke="rgba(180,150,80,0.4)" stroke-width="0.5"/>
+          <polygon points="155,47 196,47 192,58 159,58" fill="rgba(240,220,165,0.85)" stroke="rgba(180,150,80,0.4)" stroke-width="0.5"/>
+          <!-- Upper hull + upper gun deck -->
+          <rect x="30" y="44" width="182" height="14" fill="#3d1a07" rx="1"/>
+          <rect x="30" y="44" width="182" height="6"  fill="#1e0c02" rx="1"/>
+          <rect x="40"  y="45" width="6" height="4" fill="#8a5a10" rx="1"/>
+          <rect x="57"  y="45" width="6" height="4" fill="#8a5a10" rx="1"/>
+          <rect x="74"  y="45" width="6" height="4" fill="#8a5a10" rx="1"/>
+          <rect x="91"  y="45" width="6" height="4" fill="#8a5a10" rx="1"/>
+          <rect x="108" y="45" width="6" height="4" fill="#8a5a10" rx="1"/>
+          <rect x="125" y="45" width="6" height="4" fill="#8a5a10" rx="1"/>
+          <rect x="142" y="45" width="6" height="4" fill="#8a5a10" rx="1"/>
+          <rect x="159" y="45" width="6" height="4" fill="#8a5a10" rx="1"/>
+          <rect x="176" y="45" width="6" height="4" fill="#8a5a10" rx="1"/>
+          <!-- Lower hull body -->
+          <path d="M28,58 Q34,74 68,78 L175,78 Q208,74 214,58 Z" fill="#3d1a07"/>
+          <!-- Lower gun deck stripe -->
+          <rect x="30" y="56" width="184" height="7" fill="#1e0c02" rx="1"/>
+          <!-- Lower gun ports (9) -->
+          <rect x="40"  y="57" width="7" height="5" fill="#7a5010" rx="1"/>
+          <rect x="58"  y="57" width="7" height="5" fill="#7a5010" rx="1"/>
+          <rect x="76"  y="57" width="7" height="5" fill="#7a5010" rx="1"/>
+          <rect x="94"  y="57" width="7" height="5" fill="#7a5010" rx="1"/>
+          <rect x="112" y="57" width="7" height="5" fill="#7a5010" rx="1"/>
+          <rect x="130" y="57" width="7" height="5" fill="#7a5010" rx="1"/>
+          <rect x="148" y="57" width="7" height="5" fill="#7a5010" rx="1"/>
+          <rect x="166" y="57" width="7" height="5" fill="#7a5010" rx="1"/>
+          <rect x="184" y="57" width="7" height="5" fill="#7a5010" rx="1"/>
+          <!-- Stern castle -->
+          <rect x="200" y="48" width="16" height="14" fill="#4a2008" rx="2"/>
+          <rect x="202" y="50" width="5" height="4" fill="rgba(255,200,100,0.6)" rx="1"/>
+          <rect x="209" y="50" width="5" height="4" fill="rgba(255,200,100,0.6)" rx="1"/>
+          <rect x="202" y="56" width="5" height="4" fill="rgba(255,200,100,0.4)" rx="1"/>
+          <rect x="209" y="56" width="5" height="4" fill="rgba(255,200,100,0.4)" rx="1"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Right: Truem -->
+    <div id="truem">
+      <div class="panel-title">🪝 Трюм — Варіанти відповідей</div>
+      <div id="truem-opts" style="display:none">
+        <p class="cat-label">Організація / Процес</p>
+        <div id="org-opts"></div>
+        <p class="cat-label">Дата</p>
+        <div id="date-opts"></div>
+        <p class="cat-label">Учасники</p>
+        <div id="people-opts"></div>
+      </div>
+      <p id="truem-hint">Варіанти з'являться після фіксації фази.</p>
+    </div>
+
+  </div>
+
+  <!-- Feedback toast -->
+  <div id="feedback-toast">
+    <div id="fb-title"></div>
+    <div id="fb-detail"></div>
+  </div>
+
+  <!-- Slow-mode banner -->
+  <div id="slow-banner">⏳ Уповільнення часу активовано!</div>
+
+  <!-- Game over -->
+  <div id="screen-gameover">
+    <div id="gameover-card">
+      <h2>🏴‍☠️ Бій закінчено</h2>
+      <div id="final-stats">
+        <div id="fs-grade"></div>
+        <div>Рахунок: <strong id="fs-score"></strong></div>
+        <div>Серія: <strong id="fs-streak"></strong></div>
+      </div>
+      <button id="btn-restart">Новий бій</button>
+    </div>
+  </div>
+
+  <script>
+  // ═══════════════════════════════════════════════════
+  // GAME DATA
+  // ═══════════════════════════════════════════════════
+  var THEMES = [
+    {
+      id: 1,
+      short: 'КМ братство',
+      org:   'Кирило-Мефодіївське братство',
+      date:  '1845\u20131846',
+      people:'М.\u00a0Костомаров, Т.\u00a0Шевченко, П.\u00a0Куліш',
+      excerpts: [
+        'Таємне товариство, засноване у Києві в 1845\u20131846\u00a0рр., своєю метою визначало знищення кріпацтва, скасування станових відмінностей та встановлення рівності всіх слов\u2019янських народів.',
+        'Програмний документ цієї організації закликав до об\u2019єднання слов\u2019янських народів у федерацію вільних республік із збереженням народних мов і культур.'
+      ]
+    },
+    {
+      id: 2,
+      short: 'Відродження (Надд.)',
+      org:   'Харківський гурток',
+      date:  'початок ХІХ\u00a0ст.',
+      people:'В.\u00a0Капніст, І.\u00a0Котляревський',
+      excerpts: [
+        'Перший твір нової літературної мови — травестійна поема, що переказала давньоримський сюжет голосом простого народу, — поклала початок відродженню в Наддніпрянщині.',
+        'Відомий письменник і громадський діяч на початку ХІХ\u00a0ст. звертався до прусського двору з проханням підтримки для поневоленої батьківщини.'
+      ]
+    },
+    {
+      id: 3,
+      short: 'Весна народів',
+      org:   'Головна руська рада',
+      date:  '1848\u20131849',
+      people:'Головна руська рада, Т-во греко-кат. священників',
+      excerpts: [
+        'У 1848 році в Галичині постала перша українська (русинська) політична організація, що домагалась рівноправності русинів у монархії Габсбургів.',
+        'Революційні події в Австрійській монархії змусили галицьке духовенство та інтелігенцію організовано представляти власні інтереси перед владою.'
+      ]
+    },
+    {
+      id: 4,
+      short: 'Відродження (Галич.)',
+      org:   '\u00abРуська трійця\u00bb',
+      date:  '1833\u20131837',
+      people:'М.\u00a0Шашкевич, І.\u00a0Вагилевич, Я.\u00a0Головацький',
+      excerpts: [
+        'Гурток молодих галицьких семінаристів у 1833\u20131837\u00a0рр. видав альманах живою народною мовою — перший такий видавничий досвід у Галичині.',
+        'Збірник \u00abРусалка Дністровая\u00bb (1837) уперше вийшов народною мовою замість офіційної церковнослов\u2019янської, що стало символом культурного відродження краю.'
+      ]
+    }
+  ];
+
+  // [themeId(1-4), excerptIdx, isDuplicate]
+  var ROUNDS = [
+    [1, 0, false],
+    [3, 0, false],
+    [1, 0, true ],  // duplicate of round 0
+    [2, 0, false],
+    [4, 0, false],
+    [3, 1, false],
+    [4, 0, true ],  // duplicate of round 4
+    [2, 1, false]
+  ];
+
+  // ═══════════════════════════════════════════════════
+  // WAVE BAR
+  // ═══════════════════════════════════════════════════
+  var wave = { chips: [], time: 0, paused: true, slowMode: false, animId: null, W: 1 };
+
+  function initWaveBar() {
+    var track = document.getElementById('wave-track');
+    while (track.firstChild) track.removeChild(track.firstChild);
+    wave.chips = [];
+    wave.W = document.getElementById('wave-bar').offsetWidth || 700;
+
+    var spacing = wave.W / THEMES.length;
+    THEMES.forEach(function(th, i) {
+      var el = document.createElement('div');
+      el.className = 'theme-chip';
+      el.setAttribute('data-tid', th.id);
+      el.textContent = th.short;
+      track.appendChild(el);
+      wave.chips.push({
+        el: el, id: th.id,
+        x: spacing * i + spacing * 0.15,
+        spd: 0.55 + Math.random() * 0.55,
+        amp: 6  + Math.random() * 9,
+        phi: i * (Math.PI / 2)
+      });
+    });
+  }
+
+  function tickWave() {
+    if (!wave.paused) {
+      var m = wave.slowMode ? 0.35 : 1.0;
+      wave.time += 0.016 * m;
+      var cx = wave.W / 2;
+      wave.chips.forEach(function(c) {
+        c.x -= c.spd * m;
+        if (c.x < -170) c.x = wave.W + 20 + Math.random() * 100;
+        var y    = Math.sin(wave.time * 1.3 + c.phi) * c.amp;
+        var half = (c.el.offsetWidth || 80) / 2;
+        var sc   = Math.abs(c.x + half - cx) < 58;
+        c.el.style.left      = c.x + 'px';
+        c.el.style.transform = 'translateY(calc(-50% + ' + y + 'px))' + (sc ? ' scale(1.09)' : '');
+        c.el.classList.toggle('in-phase', sc);
+      });
+    }
+    wave.animId = requestAnimationFrame(tickWave);
+  }
+
+  function startWave() { wave.paused = false; if (!wave.animId) wave.animId = requestAnimationFrame(tickWave); }
+
+  function nearestChip() {
+    var cx = wave.W / 2, best = null, bd = Infinity;
+    wave.chips.forEach(function(c) {
+      var half   = (c.el.offsetWidth || 80) / 2;
+      var chipCx = c.x + half;
+      if (chipCx < cx) return; // пройшов приціл — не зараховується
+      var d = chipCx - cx;
+      if (d < bd) { bd = d; best = c; }
+    });
+    return best; // null якщо всі чіпи ліворуч → фаза 0 → промах
+  }
+
+  // ═══════════════════════════════════════════════════
+  // SEA PANEL
+  // ═══════════════════════════════════════════════════
+  function initSea() {
+    var sea = document.getElementById('sea-panel');
+    if (!sea) return;
+    var old = sea.querySelectorAll('.sparkle');
+    for (var i = 0; i < old.length; i++) sea.removeChild(old[i]);
+    for (var s = 0; s < 9; s++) {
+      var dot = document.createElement('div');
+      dot.className = 'sparkle';
+      dot.style.left         = (8 + Math.random() * 84) + '%';
+      dot.style.top          = (8 + Math.random() * 72) + '%';
+      dot.style.animationDelay = (Math.random() * 3) + 's';
+      sea.appendChild(dot);
+    }
+  }
+
+  // ═══════════════════════════════════════════════════
+  // SHIP REACTIONS
+  // ═══════════════════════════════════════════════════
+  function shipReact(type) {
+    var wrap = document.getElementById('ship-wrap');
+    var sea  = document.getElementById('sea-panel');
+    if (!wrap || !sea) return;
+
+    wrap.classList.remove('hit-hard', 'hit-soft');
+    void wrap.offsetWidth; // reflow to restart animation
+
+    var seaR  = sea.getBoundingClientRect();
+    var shipR = wrap.getBoundingClientRect();
+    var sx = shipR.left + shipR.width  / 2 - seaR.left;
+    var sy = shipR.top  + shipR.height / 2 - seaR.top;
+
+    if (type === 'perfect') {
+      wrap.classList.add('hit-hard');
+      spawnEffect('explosion', sea, sx - 20, sy - 20, 40, 40);
+      spawnEffect('explosion', sea, sx + 15, sy - 35, 28, 28);
+      spawnEffect('smoke',     sea, sx - 15, sy - 30, 50, 50);
+      spawnEffect('smoke',     sea, sx + 10, sy - 40, 36, 36);
+      spawnEffect('smoke',     sea, sx - 30, sy - 20, 42, 42);
+      setTimeout(function() { shipReturnFire(1); }, 900);
+    } else if (type === 'card') {
+      wrap.classList.add('hit-soft');
+      spawnEffect('smoke',     sea, sx - 10, sy - 25, 38, 38);
+      spawnEffect('explosion', sea, sx + 5,  sy - 15, 22, 22);
+      setTimeout(function() { shipReturnFire(2); }, 700);
+    } else if (type === 'phase') {
+      wrap.classList.add('hit-soft');
+      spawnEffect('splash', sea, sx + 35, sy + 10, 14, 28);
+      setTimeout(function() { shipReturnFire(2); }, 500);
+    } else {
+      spawnEffect('splash', sea, sx - 80, sy + 15, 14, 28);
+      setTimeout(function() { shipReturnFire(3); }, 300);
+    }
+  }
+
+  function spawnEffect(kind, container, x, y, w, h) {
+    var el = document.createElement('div');
+    if (kind === 'smoke')      el.className = 'ship-smoke';
+    if (kind === 'explosion')  el.className = 'ship-explosion';
+    if (kind === 'splash')     el.className = 'ship-splash';
+    if (kind === 'big-splash') el.className = 'ship-splash-big';
+    el.style.left   = x + 'px';
+    el.style.top    = y + 'px';
+    el.style.width  = w + 'px';
+    el.style.height = h + 'px';
+    container.appendChild(el);
+    setTimeout(function() { if (el.parentNode) el.parentNode.removeChild(el); }, 2000);
+  }
+
+  function firePlayerBalls(shotType) {
+    var sea = document.getElementById('sea-panel');
+    if (!sea) return;
+    var seaH  = sea.getBoundingClientRect().height;
+    var count = shotType === 'perfect' ? 18
+              : shotType === 'card'    ? 13
+              : shotType === 'phase'   ? 7
+              : 4;
+    var baseY = seaH * 0.58;
+    for (var i = 0; i < count; i++) {
+      (function(delay, startY) {
+        setTimeout(function() {
+          var ball = document.createElement('div');
+          ball.className = 'player-ball';
+          ball.style.left = '6px';
+          ball.style.top  = startY + 'px';
+          sea.appendChild(ball);
+          setTimeout(function() {
+            var wrap = document.getElementById('ship-wrap');
+            if (wrap) {
+              var seaR  = sea.getBoundingClientRect();
+              var shipR = wrap.getBoundingClientRect();
+              var sx = shipR.left + Math.random() * shipR.width - seaR.left;
+              var sy = shipR.top  + shipR.height * 0.55 - seaR.top;
+              spawnEffect('splash', sea, sx - 5, sy - 10,
+                          8 + Math.random() * 10, 18 + Math.random() * 16);
+            }
+            if (ball.parentNode) ball.parentNode.removeChild(ball);
+          }, 540);
+        }, delay);
+      })(i * 28, baseY + (Math.random() - 0.5) * 36);
+    }
+  }
+
+  function shipReturnFire(count) {
+    var sea  = document.getElementById('sea-panel');
+    var wrap = document.getElementById('ship-wrap');
+    if (!sea || !wrap) return;
+    var seaR    = sea.getBoundingClientRect();
+    var shipR   = wrap.getBoundingClientRect();
+    var sx      = shipR.left - seaR.left;
+    var centerY = seaR.height / 2;
+    for (var i = 0; i < count; i++) {
+      (function(delay) {
+        setTimeout(function() {
+          var ball = document.createElement('div');
+          ball.className = 'ship-cannonball-approach';
+          ball.style.left = sx + 'px';
+          ball.style.top  = (centerY + (Math.random() - 0.5) * 44 - 7) + 'px';
+          sea.appendChild(ball);
+          setTimeout(function() {
+            var splashX = Math.max(8, sx - 300);
+            spawnEffect('big-splash', sea, splashX, centerY - 35, 28, 58);
+            if (ball.parentNode) ball.parentNode.removeChild(ball);
+          }, 910);
+        }, delay);
+      })(i * 210);
+    }
+  }
+
+  // ═══════════════════════════════════════════════════
+  // GAME STATE
+  // ═══════════════════════════════════════════════════
+  var G = {
+    round: -1, score: 0, streak: 0,
+    locked: false,  // true after ФІКСУВАТИ ФАЗУ
+    phase: null, org: null, date: null, people: null,
+    history: {}, slowRounds: 0
+  };
+
+  function fp(idx) { var r = ROUNDS[idx]; return r[0] + ':' + r[1]; }
+
+  // ═══════════════════════════════════════════════════
+  // GAME FLOW
+  // ═══════════════════════════════════════════════════
+  function startGame() {
+    document.getElementById('screen-start').style.display = 'none';
+    G.round = -1; G.score = 0; G.streak = 0; G.locked = false;
+    G.history = {}; G.slowRounds = 0;
+    wave.slowMode = false;
+    document.getElementById('slow-badge').style.display = 'none';
+    setScore();
+    initWaveBar();
+    initSea();
+    startWave();
+    document.getElementById('btn-lock').disabled = false;
+    if (window.HLGAnalytics) HLGAnalytics.startSession('artillery');
+    nextRound();
+  }
+
+  function nextRound() {
+    G.round++;
+    if (G.round >= ROUNDS.length) { endGame(); return; }
+
+    G.locked = false; G.phase = null; G.org = null; G.date = null; G.people = null;
+    wave.chips.forEach(function(c) { c.el.classList.remove('target'); });
+    setDigit(0,'?',''); setDigit(1,'?',''); setDigit(2,'?',''); setDigit(3,'?','');
+
+    var excerptEl = document.getElementById('excerpt-text');
+    excerptEl.textContent = 'Зафіксуй фазу, щоб отримати уривок джерела...';
+    excerptEl.className = '';
+
+    document.getElementById('truem-opts').style.display = 'none';
+    document.getElementById('truem-hint').style.display = '';
+    document.getElementById('btn-fire').disabled = true;
+    document.getElementById('btn-lock').disabled = false;
+    document.getElementById('round-ind').textContent = 'Раунд\u00a0' + (G.round + 1) + '\u00a0/\u00a0' + ROUNDS.length;
+    document.getElementById('phase-val').textContent = '—';
+
+    if (G.slowRounds > 0) {
+      wave.slowMode = true;
+      G.slowRounds--;
+      document.getElementById('slow-badge').style.display = '';
+    } else {
+      wave.slowMode = false;
+      document.getElementById('slow-badge').style.display = 'none';
+    }
+  }
+
+  function lockPhase() {
+    document.getElementById('btn-lock').disabled = true;
+    G.locked = true;
+
+    // Mark the correct target chip — wave keeps running
+    var correctId = ROUNDS[G.round][0];
+    wave.chips.forEach(function(c) {
+      c.el.classList.toggle('target', c.id === correctId);
+    });
+    document.getElementById('phase-val').textContent = THEMES[correctId - 1].short;
+
+    // Show excerpt
+    var r  = ROUNDS[G.round];
+    var th = THEMES[r[0] - 1];
+    var excerptEl = document.getElementById('excerpt-text');
+    excerptEl.textContent = '\u00ab' + th.excerpts[r[1]] + '\u00bb';
+    excerptEl.className = 'revealed';
+
+    buildTruem();
+    document.getElementById('truem-opts').style.display = '';
+    document.getElementById('truem-hint').style.display = 'none';
+    checkFireReady();
+  }
+
+  function checkFireReady() {
+    document.getElementById('btn-fire').disabled = !(G.locked && G.org && G.date && G.people);
+  }
+
+  // ═══════════════════════════════════════════════════
+  // TRUEM
+  // ═══════════════════════════════════════════════════
+  function buildTruem() {
+    var orgs   = THEMES.map(function(t) { return { v: t.id, txt: t.org    }; });
+    var dates  = THEMES.map(function(t) { return { v: t.id, txt: t.date   }; });
+    var people = THEMES.map(function(t) { return { v: t.id, txt: t.people }; });
+    shuffle(orgs); shuffle(dates); shuffle(people);
+
+    fillOpts('org-opts',    orgs,   'org');
+    fillOpts('date-opts',   dates,  'date');
+    fillOpts('people-opts', people, 'people');
+
+    setTimeout(function() {
+      var cards = document.querySelectorAll('.opt-card');
+      for (var i = 0; i < cards.length; i++) cards[i].classList.add('rocking');
+    }, 350);
+  }
+
+  function fillOpts(cid, items, cat) {
+    var box = document.getElementById(cid);
+    while (box.firstChild) box.removeChild(box.firstChild);
+    items.forEach(function(item) {
+      var d = document.createElement('div');
+      d.className = 'opt-card';
+      d.textContent = item.txt;
+      d.addEventListener('click', function() { pick(cat, item.v, d, cid); });
+      box.appendChild(d);
+    });
+  }
+
+  function pick(cat, val, el, cid) {
+    var box = document.getElementById(cid);
+    var cards = box.querySelectorAll('.opt-card');
+    for (var i = 0; i < cards.length; i++) cards[i].classList.remove('selected');
+    el.classList.add('selected');
+    if      (cat === 'org')    { G.org    = val; setDigit(1, val, 'set'); }
+    else if (cat === 'date')   { G.date   = val; setDigit(2, val, 'set'); }
+    else if (cat === 'people') { G.people = val; setDigit(3, val, 'set'); }
+    checkFireReady();
+  }
+
+  // ═══════════════════════════════════════════════════
+  // SHOT VISUAL
+  // ═══════════════════════════════════════════════════
+  function triggerShotVisual(shotType, cb) {
+    var sea  = document.getElementById('sea-panel');
+    var port = document.getElementById('cannon-port');
+    var tr   = document.getElementById('truem');
+    var small = window.innerWidth < 900;
+
+    if (sea) {
+      sea.classList.add('firing');
+      setTimeout(function() { sea.classList.remove('firing'); }, 450);
+    }
+
+    shipReact(shotType);
+    firePlayerBalls(shotType);
+
+    if (small) {
+      port.classList.add('shot-hide');
+      tr.classList.add('shot-hide');
+      setTimeout(function() {
+        port.classList.remove('shot-hide');
+        tr.classList.remove('shot-hide');
+        if (cb) cb();
+      }, 1400);
+    } else {
+      if (cb) cb();
+    }
+  }
+
+  // ═══════════════════════════════════════════════════
+  // FIRE
+  // ═══════════════════════════════════════════════════
+  function fire() {
+    document.getElementById('btn-fire').disabled = true;
+    var cards = document.querySelectorAll('.opt-card');
+    for (var i = 0; i < cards.length; i++) {
+      cards[i].classList.add('locked');
+      cards[i].classList.remove('rocking');
+    }
+
+    // Phase determined at fire time
+    var chipNow = nearestChip();
+    G.phase = chipNow ? chipNow.id : 0;
+
+    // Clear target markers
+    wave.chips.forEach(function(c) { c.el.classList.remove('target'); });
+
+    var r  = ROUNDS[G.round];
+    var ct = r[0];
+    var key = fp(G.round);
+
+    var phOk   = G.phase  === ct;
+    var oOk    = G.org    === ct;
+    var dOk    = G.date   === ct;
+    var pOk    = G.people === ct;
+    var cardOk = oOk && dOk && pOk;
+
+    setDigit(0, G.phase,  phOk ? 'correct' : 'wrong');
+    setDigit(1, G.org,    oOk  ? 'correct' : 'wrong');
+    setDigit(2, G.date,   dOk  ? 'correct' : 'wrong');
+    setDigit(3, G.people, pOk  ? 'correct' : 'wrong');
+
+    var dupPenalty = false;
+    if (r[2] && G.history[key]) {
+      var prev = G.history[key];
+      if (prev.o !== G.org || prev.d !== G.date || prev.p !== G.people) dupPenalty = true;
+    }
+    G.history[key] = { o: G.org, d: G.date, p: G.people };
+
+    var pts = 0;
+    if (phOk && cardOk) { pts = 100; G.streak++; }
+    else if (cardOk)    { pts =  60; G.streak++; }
+    else if (phOk)      { pts =  25; G.streak = 0; }
+    else                { pts =   0; G.streak = 0; }
+    if (dupPenalty) pts = Math.max(0, pts - 50);
+
+    G.score += pts;
+    setScore();
+
+    if (G.streak > 0 && G.streak % 3 === 0) {
+      wave.slowMode = true;
+      G.slowRounds = 2;
+      document.getElementById('slow-badge').style.display = '';
+      showBanner();
+    }
+
+    var title, detail, color;
+    if (phOk && cardOk && !dupPenalty) {
+      title = '💥 Ідеальний постріл!';  detail = '+' + pts + '\u00a0очок'; color = '#22c55e';
+    } else if (cardOk) {
+      title = '🎯 Картка вірна (3/4)';  detail = 'Фаза — мимо.\u00a0+' + pts; color = '#f97316';
+    } else if (phOk) {
+      title = '⚓ Фаза вірна (1/4)';    detail = 'Картку не влучив.\u00a0+' + pts; color = '#3b82f6';
+    } else {
+      title = '💨 Постріл у молоко';    detail = 'Код зламано.\u00a0+0'; color = '#ef4444';
+    }
+    if (dupPenalty) detail += '  \u26a0\u00a0Штраф \u221250 (непослідовна відповідь)';
+
+    var shotType = (phOk && cardOk && !dupPenalty) ? 'perfect'
+                 : cardOk ? 'card'
+                 : phOk   ? 'phase'
+                 : 'miss';
+
+    triggerShotVisual(shotType, function() {
+      showToast(title, detail, color, nextRound);
+    });
+  }
+
+  // ═══════════════════════════════════════════════════
+  // FEEDBACK
+  // ═══════════════════════════════════════════════════
+  function showToast(title, detail, color, cb) {
+    var t = document.getElementById('feedback-toast');
+    document.getElementById('fb-title').textContent  = title;
+    document.getElementById('fb-title').style.color  = color;
+    document.getElementById('fb-detail').textContent = detail;
+    t.classList.add('visible');
+    setTimeout(function() {
+      t.classList.remove('visible');
+      setTimeout(cb, 320);
+    }, 1800);
+  }
+
+  function showBanner() {
+    var b = document.getElementById('slow-banner');
+    b.classList.add('visible');
+    setTimeout(function() { b.classList.remove('visible'); }, 2600);
+  }
+
+  // ═══════════════════════════════════════════════════
+  // GAME OVER
+  // ═══════════════════════════════════════════════════
+  function endGame() {
+    wave.paused = true;
+    var total = ROUNDS.length * 100;
+    var pct   = Math.round(G.score / total * 100);
+    var grade = pct >= 80 ? '🏆 Майстер-артилерист!' : pct >= 50 ? '⚓ Досвідчений моряк' : '🌊 Юнга з потенціалом';
+
+    document.getElementById('fs-grade').textContent  = grade;
+    document.getElementById('fs-score').textContent  = G.score + ' / ' + total + ' (' + pct + '%)';
+    document.getElementById('fs-streak').textContent = G.streak;
+    document.getElementById('screen-gameover').classList.add('visible');
+
+    if (window.HLGAnalytics) HLGAnalytics.endSession({ score: G.score, won: pct >= 60, attempts: 1 });
+  }
+
+  // ═══════════════════════════════════════════════════
+  // HELPERS
+  // ═══════════════════════════════════════════════════
+  function setDigit(idx, val, cls) {
+    var el = document.getElementById('d' + idx);
+    el.textContent = val;
+    el.className = 'code-digit' + (cls ? ' ' + cls : '');
+  }
+
+  function setScore() {
+    document.getElementById('score-disp').textContent = 'Очки:\u00a0' + G.score;
+  }
+
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+  }
+
+  // ═══════════════════════════════════════════════════
+  // EVENTS
+  // ═══════════════════════════════════════════════════
+  document.getElementById('btn-start').addEventListener('click', startGame);
+  document.getElementById('btn-lock').addEventListener('click', lockPhase);
+  document.getElementById('btn-fire').addEventListener('click', fire);
+  document.getElementById('btn-restart').addEventListener('click', function() {
+    document.getElementById('screen-gameover').classList.remove('visible');
+    document.getElementById('screen-start').style.display = '';
+  });
+  </script>
+
+  <script src="../../shared/js/nav.js"></script>
+  <script src="../../shared/js/analytics.js"></script>
+  <script src="../../shared/js/accessibility.js"></script>
+</body>
+</html>
